@@ -418,7 +418,7 @@ class EmployeeUpdateView(SalonAdminOnlyMixin, View):
     def get(self, request, pk):
         instance = self.get_object(pk, request.user)
         form = EmployeeUpdateForm(instance=instance, request=request)
-        return render(request, self.template_name, {'form': form, 'title': 'Modifier l’employé'})
+        return render(request, self.template_name, {'form': form, 'title': "Modifier l'employé"})
 
     def post(self, request, pk):
         instance = self.get_object(pk, request.user)
@@ -427,7 +427,7 @@ class EmployeeUpdateView(SalonAdminOnlyMixin, View):
             form.save()
             messages.success(request, 'Employé mis à jour.')
             return redirect('employees')
-        return render(request, self.template_name, {'form': form, 'title': 'Modifier l’employé'})
+        return render(request, self.template_name, {'form': form, 'title': "Modifier l'employé"})
 
 
 @login_required
@@ -702,7 +702,7 @@ class CashRegisterView(AdminOnlyMixin, TemplateView):
                 obj = form.save(commit=False)
                 obj.salon = salon
                 obj.save()
-                messages.success(request, 'Solde d’ouverture mis à jour.')
+                messages.success(request, "Solde d'ouverture mis à jour.")
         elif action == 'transaction':
             form = CashTransactionForm(request.POST, request=request)
             if form.is_valid():

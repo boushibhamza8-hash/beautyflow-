@@ -1,18 +1,36 @@
+"""
+BeautyFlow – Settings
+Corrigé pour PythonAnywhere (hamzaboushib.pythonanywhere.com)
+"""
 from pathlib import Path
 import os
-import dj_database_url
 
+# ──────────────────────────────────────────────────────────────────
+# BASE_DIR pointe sur beautyflow_render/ (le dossier qui contient manage.py)
+# settings.py se trouve dans beautyflow_render/beautyflow/settings.py
+#   → parent   = beautyflow_render/beautyflow/
+#   → parent.parent = beautyflow_render/          ← correct
+# ──────────────────────────────────────────────────────────────────
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'dev-insecure-secret-key-change-me')
-DEBUG = os.getenv('DJANGO_DEBUG', '1') == '1'
+# ── Sécurité ───────────────────────────────────────────────────────
+SECRET_KEY = os.environ.get(
+    'DJANGO_SECRET_KEY',
+    'dev-insecure-key-DO-NOT-USE-in-production-change-me-now'
+)
 
-_allowed_hosts = [h.strip() for h in os.getenv('DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost').split(',') if h.strip()]
-_render_host = os.getenv('RENDER_EXTERNAL_HOSTNAME')
-if _render_host and _render_host not in _allowed_hosts:
-    _allowed_hosts.append(_render_host)
-ALLOWED_HOSTS = _allowed_hosts
+DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
+# ── Hôtes autorisés ───────────────────────────────────────────────
+# Inclut PythonAnywhere par défaut + toute valeur de la variable d'env
+_default_hosts = 'hamzaboushib.pythonanywhere.com,127.0.0.1,localhost'
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.environ.get('DJANGO_ALLOWED_HOSTS', _default_hosts).split(',')
+    if h.strip()
+]
+
+# ── Applications ──────────────────────────────────────────────────
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
@@ -24,9 +42,10 @@ INSTALLED_APPS = [
     'appcore',
 ]
 
+# ── Middleware ────────────────────────────────────────────────────
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',   # doit être juste après Security
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -37,6 +56,8 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = 'beautyflow.urls'
 
+# ── Templates ─────────────────────────────────────────────────────
+# BASE_DIR / 'templates' = beautyflow_render/templates/  ← contient auth/login.html
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
@@ -44,6 +65,7 @@ TEMPLATES = [
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
+                'django.template.context_processors.debug',
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
@@ -55,11 +77,28 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'beautyflow.wsgi.application'
 
-DATABASE_URL = os.getenv('DATABASE_URL')
-if DATABASE_URL:
-    DATABASES = {
-        'default': dj_database_url.parse(DATABASE_URL, conn_max_age=600, ssl_require=not DEBUG)
-    }
+# ── Base de données ───────────────────────────────────────────────
+# Priorité : variable DATABASE_URL (PostgreSQL production)
+# Sinon : SQLite local (développement / PythonAnywhere)
+_database_url = os.environ.get('DATABASE_URL', '')
+if _database_url:
+    try:
+        import dj_database_url
+        DATABASES = {
+            'default': dj_database_url.parse(
+                _database_url,
+                conn_max_age=600,
+                ssl_require=not DEBUG,
+            )
+        }
+    except ImportError:
+        # dj_database_url absent → SQLite de secours
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.sqlite3',
+                'NAME': BASE_DIR / 'db.sqlite3',
+            }
+        }
 else:
     DATABASES = {
         'default': {
@@ -68,6 +107,7 @@ else:
         }
     }
 
+# ── Validation des mots de passe ──────────────────────────────────
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
@@ -75,25 +115,49 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
+# ── Internationalisation ──────────────────────────────────────────
 LANGUAGE_CODE = 'fr-fr'
 TIME_ZONE = 'Africa/Casablanca'
 USE_I18N = True
 USE_TZ = True
 
+# ── Fichiers statiques ────────────────────────────────────────────
 STATIC_URL = '/static/'
+# Sources à collecter (les fichiers du projet avant collectstatic)
 STATICFILES_DIRS = [BASE_DIR / 'static']
+# Destination de collectstatic (servi par WhiteNoise ou PythonAnywhere)
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+# WhiteNoise : compression + fingerprinting
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
+# ── Fichiers médias ───────────────────────────────────────────────
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# ── Modèle utilisateur personnalisé ──────────────────────────────
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'accounts.User'
+
+# ── Authentification ──────────────────────────────────────────────
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'login'
-EMAIL_BACKEND = os.getenv('DJANGO_EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
 
+# ── Email ─────────────────────────────────────────────────────────
+EMAIL_BACKEND = os.environ.get(
+    'DJANGO_EMAIL_BACKEND',
+    'django.core.mail.backends.console.EmailBackend'
+)
+
+# ── CSRF ──────────────────────────────────────────────────────────
+_csrf_default = 'https://hamzaboushib.pythonanywhere.com'
+CSRF_TRUSTED_ORIGINS = [
+    o.strip()
+    for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', _csrf_default).split(',')
+    if o.strip()
+]
+
+# ── Sécurité production (DEBUG=False) ─────────────────────────────
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SESSION_COOKIE_SECURE = True
@@ -101,12 +165,7 @@ if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SECURE_REFERRER_POLICY = 'same-origin'
 
-_csrf_origins = [o.strip() for o in os.getenv('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
-_render_url = os.getenv('RENDER_EXTERNAL_URL')
-if _render_url and _render_url not in _csrf_origins:
-    _csrf_origins.append(_render_url)
-CSRF_TRUSTED_ORIGINS = _csrf_origins
-
+# ── Constantes métier ─────────────────────────────────────────────
 APP_NAME = 'BEAUTYFLOW'
 DEFAULT_CURRENCY = 'MAD'
-INACTIVITY_DAYS_DEFAULT = int(os.getenv('INACTIVITY_DAYS_DEFAULT', '60'))
+INACTIVITY_DAYS_DEFAULT = int(os.environ.get('INACTIVITY_DAYS_DEFAULT', '60'))

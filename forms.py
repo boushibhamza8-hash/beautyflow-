@@ -50,7 +50,7 @@ class SalonCreateForm(StyledFormMixin, forms.ModelForm):
     admin_last_name = forms.CharField(label='Nom du propriétaire')
     admin_email = forms.EmailField(label='Email administrateur')
     admin_phone = forms.CharField(label='Téléphone administrateur', validators=[phone_validator])
-    admin_username = forms.CharField(label='Nom d’utilisateur administrateur')
+    admin_username = forms.CharField(label="Nom d'utilisateur administrateur")
     admin_password = forms.CharField(label='Mot de passe initial', widget=forms.PasswordInput)
 
     class Meta:
@@ -141,7 +141,7 @@ class ServiceForm(StyledFormMixin, forms.ModelForm):
 class EmployeeForm(StyledFormMixin, forms.Form):
     first_name = forms.CharField(label='Prénom')
     last_name = forms.CharField(label='Nom')
-    username = forms.CharField(label='Nom d’utilisateur')
+    username = forms.CharField(label="Nom d'utilisateur")
     email = forms.EmailField(label='Email')
     phone = forms.CharField(label='Téléphone', validators=[phone_validator])
     position = forms.CharField(label='Poste')
@@ -241,7 +241,7 @@ class AppointmentForm(StyledFormMixin, forms.ModelForm):
         employee = cleaned.get('employee')
         date = cleaned.get('date')
         if start and end and end <= start:
-            raise ValidationError('L’heure de fin doit être postérieure à l’heure de début.')
+            raise ValidationError("L'heure de fin doit être postérieure à l'heure de début.")
         if employee and date and start and end:
             conflicts = Appointment.objects.filter(
                 salon=self.request.user.salon,

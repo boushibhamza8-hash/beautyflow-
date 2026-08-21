@@ -1,3 +1,6 @@
+# BeautyFlow – requirements.txt
+# Compatible PythonAnywhere (Python 3.10+)
+
 Django>=5.0,<6.0
 gunicorn>=22.0,<24.0
 whitenoise>=6.7,<7.0
